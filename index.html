@@ -149,6 +149,13 @@
   <h1>Финансовый помощник</h1>
   <p class="subtitle">Введи все данные — программа посчитает ситуацию и подскажет, что делать дальше.</p>
 
+  <div class="section" style="border-left: 4px solid #fbbf24; background: #1e293b;">
+    <strong>Как учитывать сезонные расходы (одежда, отпуск и т.д.):</strong><br>
+    Если трата не каждый месяц — посчитай примерную сумму за год и раздели на 12.<br>
+    Пример: одежда на семью ≈ 900 € в год → вписываешь 75 € в месяц.<br>
+    Так ты не будешь удивляться, когда придёт сезон покупок.
+  </div>
+
   <!-- Доходы -->
   <div class="section">
     <h2>💰 Доходы (в месяц)</h2>
@@ -407,12 +414,37 @@ function saveData() {
 function loadData() {
   const raw = localStorage.getItem(storageKey);
   if (!raw) {
-    // Default empty rows
-    addRow('incomes', 'Зарплата', '');
-    addRow('mandatory', 'Жильё / аренда', '');
-    addRow('mandatory', 'Еда', '');
-    addRow('discretionary', 'Кафе и развлечения', '');
-    addRow('savings', 'Накопительный счёт', '');
+    // Доходы
+    addRow('incomes', 'Зарплата (основная)', '');
+    addRow('incomes', 'Зарплата супруга / подработка', '');
+    addRow('incomes', 'Другие доходы', '');
+
+    // Обязательные расходы
+    addRow('mandatory', 'Жильё (аренда / ипотека)', '');
+    addRow('mandatory', 'Коммуналка (свет, вода, газ, отопление)', '');
+    addRow('mandatory', 'Интернет + мобильная связь', '');
+    addRow('mandatory', 'Продукты питания', '');
+    addRow('mandatory', 'Транспорт (бензин / проезд / обслуживание авто)', '');
+    addRow('mandatory', 'Страховки', '');
+    addRow('mandatory', 'Лекарства и здоровье', '');
+    addRow('mandatory', 'Детский сад / школа / кружки (если есть)', '');
+    addRow('mandatory', 'Платежи по долгам (мин. платежи)', '');
+
+    // Прочие / сезонные траты (в месяц)
+    addRow('discretionary', 'Одежда и обувь (годовая сумма ÷ 12)', '');
+    addRow('discretionary', 'Кафе, рестораны, доставка еды', '');
+    addRow('discretionary', 'Развлечения и досуг', '');
+    addRow('discretionary', 'Подписки (Netflix, Spotify, и т.д.)', '');
+    addRow('discretionary', 'Личная гигиена и косметика', '');
+    addRow('discretionary', 'Бытовая химия и хозяйственные товары', '');
+    addRow('discretionary', 'Отпуск / путешествия (годовая сумма ÷ 12)', '');
+    addRow('discretionary', 'Подарки', '');
+    addRow('discretionary', 'Хобби и увлечения', '');
+    addRow('discretionary', 'Непредвиденные / прочие', '');
+
+    // Накопления
+    addRow('savings', 'Накопительный счёт / подушка', '');
+    addRow('savings', 'Другие накопления', '');
     return;
   }
   try {
