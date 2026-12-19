@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Финансовый помощник</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+  h1 { font-size: 1.8rem; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); margin-bottom: 28px; }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    font-size: 1.15rem;
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 140px 40px;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .row.debt {
+    grid-template-columns: 1fr 120px 100px 100px 40px;
+  }
+  input, select {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    width: 100%;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  button.add {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--accent);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button.add:hover { background: #1e293b; }
+  .remove {
+    background: transparent;
+    border: none;
+    color: #f87171;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin: 24px 0;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  #result {
+    display: none;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: #0f172a;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral { color: var(--yellow); }
+  .recommendations {
+    background: #0f172a;
+    border-left: 4px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+  }
+  .recommendations h3 { margin-top: 0; }
+  .recommendations ol { padding-left: 20px; }
+  .recommendations li { margin-bottom: 10px; }
+  .priority-high { color: var(--red); font-weight: 600; }
+  .priority-medium { color: var(--yellow); }
+  .priority-good { color: var(--green); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Финансовый помощник</h1>
+  <p class="subtitle">Введи все данные — программа посчитает ситуацию и подскажет, что делать дальше.</p>
+
+  <!-- Доходы -->
+  <div class="section">
+    <h2>💰 Доходы (в месяц)</h2>
+    <div id="incomes"></div>
+    <button class="add" onclick="addRow('incomes')">+ Добавить доход</button>
+  </div>
+
+  <!-- Обязательные расходы -->
+  <div class="section">
+    <h2>🏠 Обязательные расходы</h2>
+    <div id="mandatory"></div>
+    <button class="add" onclick="addRow('mandatory')">+ Добавить расход</button>
+  </div>
+
+  <!-- Прочие траты -->
+  <div class="section">
+    <h2>🛒 Прочие траты</h2>
+    <div id="discretionary"></div>
+    <button class="add" onclick="addRow('discretionary')">+ Добавить трату</button>
+  </div>
+
+  <!-- Долги -->
+  <div class="section">
+    <h2>💳 Долги, кредиты, кредитки</h2>
+    <div id="debts"></div>
+    <button class="add" onclick="addDebt()">+ Добавить долг</button>
+    <p class="hint">Для кредиток укажи полную задолженность и минимальный платёж. Процентная ставка — годовая.</p>
+  </div>
+
+  <!-- Накопления -->
+  <div class="section">
+    <h2>🏦 Накопления и свободные деньги</h2>
+    <div id="savings"></div>
+    <button class="add" onclick="addRow('savings')">+ Добавить счёт / накопление</button>
+  </div>
+
+  <div class="actions">
+    <button class="primary" onclick="calculate()">Посчитать и получить рекомендации</button>
+    <button class="secondary" onclick="clearAll()">Очистить всё</button>
+  </div>
+
+  <div id="result" class="section">
+    <h2>📊 Твоя финансовая картина</h2>
+    <div class="summary-grid" id="summary"></div>
+    <div class="recommendations" id="recommendations"></div>
+  </div>
+
+  <footer>Данные хранятся только в твоём браузере и никуда не отправляются.</footer>
+</div>
+
+<script>
+const storageKey = 'financeHelperData';
+
+function addRow(containerId, name = '', amount = '') {
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML = `
+    <input type="text" placeholder="Название" value="${name}" class="name">
+    <input type="number" placeholder="Сумма" value="${amount}" class="amount" min="0" step="any">
+    <button class="remove" onclick="this.parentElement.remove(); saveData();">×</button>
+  `;
+  container.appendChild(div);
+  saveData();
+}
+
+function addDebt(name = '', balance = '', rate = '', minPayment = '') {
+  const container = document.getElementById('debts');
+  const div = document.createElement('div');
+  div.className = 'row debt';
+  div.innerHTML = `
+    <input type="text" placeholder="Название долга" value="${name}" class="name">
+    <input type="number" placeholder="Долг" value="${balance}" class="balance" min="0" step="any">
+    <input type="number" placeholder="% ставка" value="${rate}" class="rate" min="0" step="0.1">
+    <input type="number" placeholder="Мин. платёж" value="${minPayment}" class="minPayment" min="0" step="any">
+    <button class="remove" onclick="this.parentElement.remove(); saveData();">×</button>
+  `;
+  container.appendChild(div);
+  saveData();
+}
+
+function getValues(containerId) {
+  const rows = document.querySelectorAll(`#${containerId} .row`);
+  let total = 0;
+  const items = [];
+  rows.forEach(row => {
+    const name = row.querySelector('.name')?.value.trim() || 'Без названия';
+    const amount = parseFloat(row.querySelector('.amount')?.value) || 0;
+    if (amount > 0 || name) {
+      items.push({ name, amount });
+      total += amount;
+    }
+  });
+  return { items, total };
+}
+
+function getDebts() {
+  const rows = document.querySelectorAll('#debts .row');
+  let totalDebt = 0;
+  let totalMinPayment = 0;
+  const items = [];
+  rows.forEach(row => {
+    const name = row.querySelector('.name')?.value.trim() || 'Долг';
+    const balance = parseFloat(row.querySelector('.balance')?.value) || 0;
+    const rate = parseFloat(row.querySelector('.rate')?.value) || 0;
+    const minPayment = parseFloat(row.querySelector('.minPayment')?.value) || 0;
+    if (balance > 0) {
+      items.push({ name, balance, rate, minPayment });
+      totalDebt += balance;
+      totalMinPayment += minPayment;
+    }
+  });
+  return { items, totalDebt, totalMinPayment };
+}
+
+function calculate() {
+  const income = getValues('incomes');
+  const mandatory = getValues('mandatory');
+  const discretionary = getValues('discretionary');
+  const savings = getValues('savings');
+  const debts = getDebts();
+
+  const totalIncome = income.total;
+  const totalMandatory = mandatory.total;
+  const totalDiscretionary = discretionary.total;
+  const totalExpenses = totalMandatory + totalDiscretionary + debts.totalMinPayment;
+  const surplus = totalIncome - totalExpenses;
+  const totalSavings = savings.total;
+  const netWorth = totalSavings - debts.totalDebt;
+
+  // Emergency fund target (3 months of mandatory + min payments)
+  const monthlyEssentials = totalMandatory + debts.totalMinPayment;
+  const emergencyTarget = monthlyEssentials * 3;
+  const emergencyProgress = emergencyTarget > 0 ? (totalSavings / emergencyTarget) * 100 : 100;
+
+  // High interest debts (>15%)
+  const highInterestDebts = debts.items.filter(d => d.rate >= 15).sort((a, b) => b.rate - a.rate);
+  const mediumInterestDebts = debts.items.filter(d => d.rate >= 8 && d.rate < 15);
+
+  // Render summary
+  const summaryEl = document.getElementById('summary');
+  summaryEl.innerHTML = `
+    <div class="stat">
+      <div class="label">Доход в месяц</div>
+      <div class="value">${formatMoney(totalIncome)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Все расходы + платежи</div>
+      <div class="value">${formatMoney(totalExpenses)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Свободно в месяц</div>
+      <div class="value ${surplus >= 0 ? 'positive' : 'negative'}">${formatMoney(surplus)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Накопления</div>
+      <div class="value">${formatMoney(totalSavings)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Все долги</div>
+      <div class="value ${debts.totalDebt > 0 ? 'negative' : ''}">${formatMoney(debts.totalDebt)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Чистый капитал</div>
+      <div class="value ${netWorth >= 0 ? 'positive' : 'negative'}">${formatMoney(netWorth)}</div>
+    </div>
+  `;
+
+  // Recommendations
+  const recs = [];
+
+  if (totalIncome === 0) {
+    recs.push({ priority: 'high', text: 'Сначала укажи доходы. Без этого невозможно дать адекватные рекомендации.' });
+  } else {
+    if (surplus < 0) {
+      recs.push({ priority: 'high', text: `У тебя дефицит ${formatMoney(Math.abs(surplus))} в месяц. Срочно нужно либо сократить расходы, либо увеличить доход. Посмотри на «прочие траты» — там обычно есть что урезать.` });
+    }
+
+    if (totalSavings < monthlyEssentials && monthlyEssentials > 0) {
+      recs.push({ priority: 'high', text: `Подушка безопасности очень маленькая. Цель на ближайшее время — накопить хотя бы 1 месяц обязательных расходов (${formatMoney(monthlyEssentials)}). Пока не закрыта минимальная подушка, не агрессивно гаси долги (кроме очень дорогих кредиток).` });
+    } else if (emergencyProgress < 100 && monthlyEssentials > 0) {
+      recs.push({ priority: 'medium', text: `Подушка безопасности заполнена на ${Math.round(emergencyProgress)}%. Цель — 3 месяца (${formatMoney(emergencyTarget)}). Продолжай откладывать.` });
+    } else if (monthlyEssentials > 0) {
+      recs.push({ priority: 'good', text: 'Подушка безопасности в хорошем состоянии (3+ месяца). Отлично!' });
+    }
+
+    if (highInterestDebts.length > 0) {
+      const top = highInterestDebts[0];
+      recs.push({ priority: 'high', text: `Есть дорогой долг: «${top.name}» под ${top.rate}%. После минимальной подушки (1 месяц) максимально направляй свободные деньги на его погашение. Это даст лучшую «доходность».` });
+    }
+
+    if (surplus > 0 && highInterestDebts.length === 0 && emergencyProgress >= 100) {
+      recs.push({ priority: 'good', text: `У тебя положительный денежный поток ${formatMoney(surplus)} в месяц и хорошая подушка. Можно начинать думать о долгосрочных целях и простых инвестициях.` });
+    } else if (surplus > 0) {
+      recs.push({ priority: 'medium', text: `Свободных денег ${formatMoney(surplus)} в месяц. Рекомендую направлять их в таком порядке: 1) минимальная подушка, 2) дорогие долги, 3) полная подушка (3 месяца).` });
+    }
+
+    if (totalDiscretionary > totalIncome * 0.3 && totalIncome > 0) {
+      recs.push({ priority: 'medium', text: 'Прочие траты составляют более 30% дохода. Попробуй в следующем месяце сократить их на 10–15% — это сильно ускорит прогресс.' });
+    }
+
+    if (debts.totalDebt > totalIncome * 12 && debts.totalDebt > 0) {
+      recs.push({ priority: 'high', text: 'Общая сумма долгов больше годового дохода. Это серьёзная нагрузка. Фокус на погашении и избегании новых долгов.' });
+    }
+
+    if (recs.length === 0) {
+      recs.push({ priority: 'good', text: 'Данных пока мало. Заполни больше полей, чтобы получить точные рекомендации.' });
+    }
+  }
+
+  const recEl = document.getElementById('recommendations');
+  recEl.innerHTML = `
+    <h3>Что делать дальше</h3>
+    <ol>
+      ${recs.map(r => `<li class="priority-${r.priority}">${r.text}</li>`).join('')}
+    </ol>
+  `;
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  saveData();
+}
+
+function formatMoney(n) {
+  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(n);
+}
+
+function saveData() {
+  const data = {
+    incomes: Array.from(document.querySelectorAll('#incomes .row')).map(r => ({
+      name: r.querySelector('.name').value,
+      amount: r.querySelector('.amount').value
+    })),
+    mandatory: Array.from(document.querySelectorAll('#mandatory .row')).map(r => ({
+      name: r.querySelector('.name').value,
+      amount: r.querySelector('.amount').value
+    })),
+    discretionary: Array.from(document.querySelectorAll('#discretionary .row')).map(r => ({
+      name: r.querySelector('.name').value,
+      amount: r.querySelector('.amount').value
+    })),
+    debts: Array.from(document.querySelectorAll('#debts .row')).map(r => ({
+      name: r.querySelector('.name').value,
+      balance: r.querySelector('.balance').value,
+      rate: r.querySelector('.rate').value,
+      minPayment: r.querySelector('.minPayment').value
+    })),
+    savings: Array.from(document.querySelectorAll('#savings .row')).map(r => ({
+      name: r.querySelector('.name').value,
+      amount: r.querySelector('.amount').value
+    }))
+  };
+  localStorage.setItem(storageKey, JSON.stringify(data));
+}
+
+function loadData() {
+  const raw = localStorage.getItem(storageKey);
+  if (!raw) {
+    // Default empty rows
+    addRow('incomes', 'Зарплата', '');
+    addRow('mandatory', 'Жильё / аренда', '');
+    addRow('mandatory', 'Еда', '');
+    addRow('discretionary', 'Кафе и развлечения', '');
+    addRow('savings', 'Накопительный счёт', '');
+    return;
+  }
+  try {
+    const data = JSON.parse(raw);
+    data.incomes?.forEach(i => addRow('incomes', i.name, i.amount));
+    data.mandatory?.forEach(i => addRow('mandatory', i.name, i.amount));
+    data.discretionary?.forEach(i => addRow('discretionary', i.name, i.amount));
+    data.debts?.forEach(d => addDebt(d.name, d.balance, d.rate, d.minPayment));
+    data.savings?.forEach(i => addRow('savings', i.name, i.amount));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function clearAll() {
+  if (confirm('Точно очистить все данные?')) {
+    localStorage.removeItem(storageKey);
+    location.reload();
+  }
+}
+
+// Auto-save on input
+document.addEventListener('input', saveData);
+
+// Initial load
+loadData();
+</script>
+</body>
+</html>
